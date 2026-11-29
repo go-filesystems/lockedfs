@@ -240,6 +240,9 @@ func TestCapabilityTable(t *testing.T) {
 				t.Fatalf("%T: got open=%v trunc=%v label=%v times=%v meta=%v, want %v %v %v %v %v",
 					s.fsys, open, trunc, label, tms, meta, s.open, s.trunc, s.label, s.tms, s.meta)
 			}
+			if mu, ok := Mutex(w); !ok || mu == nil {
+				t.Errorf("%T: Mutex = %v, %v", s.fsys, mu, ok)
+			}
 			if _, ok := w.(interface{ Sync() error }); !ok {
 				t.Errorf("%T: the wrapper has no Sync", s.fsys)
 			}
@@ -339,6 +342,26 @@ func TestConcurrentUseUnderRace(t *testing.T) {
 	if c.overlapped {
 		t.Error("two calls were inside the driver at once")
 	}
+}
+
+// Mutex is the lock the wrapper itself takes, and only for a wrapper.
+func TestMutexIsTheWrappersLock(t *testing.T) {
+	if mu, ok := Mutex(plainFS{}); ok || mu != nil {
+		t.Errorf("Mutex of an unwrapped driver = %v, %v", mu, ok)
+	}
+	c := &counter{}
+	w := Lock(c)
+	mu, _ := Mutex(w)
+	mu.Lock()
+	done := make(chan struct{})
+	go func() { _, _ = w.ReadFile("/x"); close(done) }()
+	select {
+	case <-done:
+		t.Error("a call ran while the caller held the wrapper's mutex")
+	case <-time.After(50 * time.Millisecond):
+	}
+	mu.Unlock()
+	<-done
 }
 
 // Lock keeps no image: its Sync is nil, and LockImage's latches (covered in

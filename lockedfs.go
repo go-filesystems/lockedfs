@@ -66,6 +66,18 @@ func LockImage(fsys filesystem.Filesystem, img interface{ Sync() error }) filesy
 	return lockFSImage(fsys, img)
 }
 
+// Mutex returns the one mutex behind a filesystem that Lock or LockImage
+// returned, whatever capabilities it carries, and false for any other value. A
+// caller that must run something exclusive with every call on the image (a
+// driver setting that cannot run beside a mutator) takes it; it must not call
+// back into the wrapper while holding it.
+func Mutex(fsys filesystem.Filesystem) (*sync.Mutex, bool) {
+	if l, ok := fsys.(interface{ lock() *sync.Mutex }); ok {
+		return l.lock(), true
+	}
+	return nil, false
+}
+
 // lockFS wraps a driver so that every server shares one lock. It returns
 // something that answers exactly the capabilities the driver answered.
 //
