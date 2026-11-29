@@ -11,6 +11,9 @@ fsys := lockedfs.Lock(driver)              // a directory, or an image with no f
 fsys := lockedfs.LockImage(driver, imgFile) // an image the driver reads and writes through imgFile
 ```
 
+`lockedfs.Mutex(fsys)` returns the one mutex behind a wrapped filesystem, for a
+caller that must run a driver setting exclusive with every call on the image.
+
 ## Why
 
 The `filesystem.Filesystem` interface promises nothing about concurrent
