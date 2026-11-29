@@ -1,0 +1,51 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, arch: amd64 }
+          - { os: ubuntu-24.04-arm, arch: arm64 }
+          - { os: macos-latest, arch: arm64 }
+          - { os: windows-latest, arch: amd64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go vet ./...
+      - run: go test -race -v ./...
+      - name: coverage gate (100%)
+        shell: bash
+        run: |
+          go test -covermode=atomic -coverprofile=cov.out ./...
+          go tool cover -func=cov.out | tail -n 20
+          if go tool cover -func=cov.out | grep -vE '100\.0%' | grep -v '^total:'; then
+            echo "coverage below 100%"; exit 1
+          fi
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+  cross:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ["freebsd/amd64", "openbsd/amd64", "netbsd/amd64", "plan9/amd64", "js/wasm", "wasip1/wasm", "linux/386", "linux/s390x"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: |
+          export GOOS=${TARGET%/*} GOARCH=${TARGET#*/}
+          go vet ./...
+        env: { TARGET: "${{ matrix.target }}" }
