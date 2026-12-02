@@ -1,9 +1,9 @@
-github.com/go-filesystems/exfat v0.8.0 h1:HcTvyOEOYW+Omk80b7eUX6hZrz+Qju1nJldEYA1a8yc=
-github.com/go-filesystems/exfat v0.8.0/go.mod h1:/i/dFyvtTDg3N9OYOfcMorEk6ILWrDwQ4siwW3w9GiU=
-github.com/go-filesystems/ext4 v0.7.4 h1:JuhlQ4uJ5XvAad9YVBBjtqnklqa/9zB3FqKkvmDsqVw=
-github.com/go-filesystems/ext4 v0.7.4/go.mod h1:RW77aww57136Ho4EhFwyNcEodTKrC2Dxjoi8mTfUnmI=
-github.com/go-filesystems/fat32 v0.14.0 h1:RRiBsbfGIDf5Q9TqXh+gzFhBbje5q0+7EGAMVBB9P+A=
-github.com/go-filesystems/fat32 v0.14.0/go.mod h1:D/wMdS8b7iQocG8yZgMFDagoCv/11RwYFd28XsMsdZ8=
+github.com/go-filesystems/exfat v0.9.0 h1:aMIrN6WE1Ji2v3Ag+2iPvxPrpPxfk6NHjZmpNU3hkrE=
+github.com/go-filesystems/exfat v0.9.0/go.mod h1:/i/dFyvtTDg3N9OYOfcMorEk6ILWrDwQ4siwW3w9GiU=
+github.com/go-filesystems/ext4 v0.8.0 h1:TvkUzSScXLGynHvREqZkWqmKWhXzMHYWWwqTutHsZJc=
+github.com/go-filesystems/ext4 v0.8.0/go.mod h1:RW77aww57136Ho4EhFwyNcEodTKrC2Dxjoi8mTfUnmI=
+github.com/go-filesystems/fat32 v0.15.0 h1:tm7YwN0BjhI+jRFno02x8wXACxFTJTziaAQVEjT1ZD0=
+github.com/go-filesystems/fat32 v0.15.0/go.mod h1:D/wMdS8b7iQocG8yZgMFDagoCv/11RwYFd28XsMsdZ8=
 github.com/go-filesystems/interface v0.6.0 h1:+7nA5FHgs/B03rZ9p81bkm0+6ew9fEntTFK8L5Uu6pk=
 github.com/go-filesystems/interface v0.6.0/go.mod h1:u9v8mvapNV8djzObwCECdyd2g6JBU6HNTR4EAqxOn6U=
 github.com/go-filesystems/kerneljudge v0.4.0 h1:XQE80TkRErFQv2xu+A8oXeQNeTd63TLgeP9lN0oAonc=
