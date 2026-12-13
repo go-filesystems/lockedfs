@@ -4,8 +4,11 @@ package lockedfs
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
+
+	filesystem "github.com/go-filesystems/interface"
 )
 
 // countingImage stands for the image file a driver writes through.
@@ -63,6 +66,97 @@ type ownSyncFS struct {
 }
 
 func (o *ownSyncFS) Sync() error { o.n++; return o.err }
+
+// flakySyncFS is a driver whose own Sync fails once and then succeeds, as a
+// kernel fsync does after an EIO (fsyncgate).
+type flakySyncFS struct {
+	plainFS
+	mOpen
+	n int
+}
+
+func (f *flakySyncFS) Sync() error {
+	f.n++
+	if f.n == 1 {
+		return errors.New("EIO from the driver")
+	}
+	return nil
+}
+
+// Audit L9: the driver's own Sync was returned without touching the latch, so a
+// failed Sync followed by a retry acknowledged durability. It is latched now,
+// on the filesystem's Sync and on a handle's Sync alike.
+func TestDriverSyncFailureIsLatched(t *testing.T) {
+	d := &flakySyncFS{}
+	w := lockFSImage(d, nil)
+	first := w.(syncer).Sync()
+	if first == nil {
+		t.Fatal("control: the driver's first Sync did not fail")
+	}
+	for i := 0; i < 2; i++ {
+		if err := w.(syncer).Sync(); err == nil || !errors.Is(err, first) {
+			t.Fatalf("retry #%d after a failed driver Sync = %v, want the latched error", i+1, err)
+		}
+	}
+	if d.n != 1 {
+		t.Errorf("the driver was synced %d times; a latched failure is not retried", d.n)
+	}
+	f, err := w.(filesystem.Opener).OpenFile("/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.(filesystem.WritableFile).Sync(); !errors.Is(err, first) {
+		t.Errorf("a handle Sync after the driver's failed = %v, want the latched error", err)
+	}
+}
+
+// A Sync on a closed image says nothing about the data: it is returned but not
+// latched, on the filesystem's path as on a handle's.
+func TestClosedImageSyncIsNotLatched(t *testing.T) {
+	d := &ownSyncFS{err: os.ErrClosed}
+	w := lockFSImage(d, nil).(syncer)
+	if err := w.Sync(); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("Sync = %v", err)
+	}
+	d.err = nil
+	if err := w.Sync(); err != nil {
+		t.Errorf("Sync after a closed-image error = %v, want nil: it must not latch", err)
+	}
+}
+
+// A failed handle Sync must also stop the filesystem's Sync when there is
+// nothing else to sync (no driver Sync, no image): success there would be the
+// same lie.
+func TestHandleSyncFailureLatchesAFilesystemWithNothingToSync(t *testing.T) {
+	boom := errors.New("EIO from the handle")
+	w := Lock(struct {
+		plainFS
+		failSyncOpen
+	}{plainFS{}, failSyncOpen{boom}})
+	f, err := w.(filesystem.Opener).OpenFile("/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.(filesystem.WritableFile).Sync(); !errors.Is(err, boom) {
+		t.Fatalf("control: handle Sync = %v", err)
+	}
+	if err := w.(syncer).Sync(); !errors.Is(err, boom) {
+		t.Errorf("filesystem Sync after a failed handle Sync = %v, want the latched error", err)
+	}
+}
+
+type failSyncOpen struct{ err error }
+
+func (o failSyncOpen) OpenFile(string) (filesystem.File, error) {
+	return failSyncFile{err: o.err}, nil
+}
+
+type failSyncFile struct {
+	writableFile
+	err error
+}
+
+func (f failSyncFile) Sync() error { return f.err }
 
 // A driver with no Sync of its own is synced by fsyncing the image it writes
 // through (fat32, exfat, ext4, ntfs, ufs write each change through to the file),
