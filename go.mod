@@ -7,7 +7,7 @@ require (
 	github.com/go-filesystems/ext4 v0.8.2
 	github.com/go-filesystems/fat32 v0.15.1
 	github.com/go-filesystems/interface v0.6.0
-	github.com/go-filesystems/ntfs v0.7.2
+	github.com/go-filesystems/ntfs v0.8.0
 	github.com/go-filesystems/ufs v0.5.4
 )
 
